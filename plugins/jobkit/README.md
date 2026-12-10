@@ -14,8 +14,8 @@ plugin; the full documentation is in the [repository](https://github.com/themode
 
 ## Installing
 
-In Claude Code: `/plugin marketplace add themodelsway/jobkit`, then `/plugin install jobkit@themodelsway`.
-In Codex: `codex plugin marketplace add themodelsway/jobkit`, then `codex plugin add jobkit@themodelsway`.
+In Claude Code: `/plugin marketplace add themodelsway/plugins`, then `/plugin install jobkit@themodelsway`.
+In Codex: `codex plugin marketplace add themodelsway/plugins`, then `codex plugin add jobkit@themodelsway`.
 
 ## Privacy
 

@@ -1,14 +1,14 @@
 {
-  "name": "themodelsway",
+  "name": "jobkit-dev",
   "owner": {
     "name": "themodelsway"
   },
-  "description": "Resume and interview-prep helpers that store your data on your own computer.",
+  "description": "Development marketplace for testing JobKit from a local checkout. The published marketplace is themodelsway/plugins.",
   "plugins": [
     {
       "name": "jobkit",
       "source": "./plugins/jobkit",
-      "description": "Build tailored resumes from your own resumes and practise for interviews. Your data is stored on your own computer."
+      "description": "Interview preparation toolkit for Claude Code and Codex — mock interviews, personalized tutoring, readiness assessment, and resume tailoring."
     }
   ]
 }

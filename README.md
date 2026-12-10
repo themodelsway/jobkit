@@ -103,18 +103,18 @@ If uv is missing, the skill tells the agent to explain this prerequisite and to 
 
 The computer must be online: installation downloads the plugin from GitHub, and the first-time setup downloads Python and packages ([What setup installs](#what-setup-installs)).
 
-Installation has two steps in either agent. This repository holds a marketplace catalog, so it is first registered as a marketplace in the agent, and jobkit is then installed from it. Three names are involved: `themodelsway/jobkit` is the GitHub repository, `themodelsway` is the marketplace and `jobkit` is the plugin. Cloning the repository is not needed; [Installing the plugin from a checkout](docs/contributing.md#installing-the-plugin-from-a-checkout) is an optional path for contributors and local testing.
+Installation has two steps in either agent. jobkit is listed in the themodelsway marketplace, which is its own repository, so the marketplace is first registered in the agent, and jobkit is then installed from it. Three names are involved: `themodelsway/plugins` is the GitHub repository of the marketplace, `themodelsway` is the marketplace and `jobkit` is the plugin. `themodelsway/jobkit` (this repository) holds the plugin's code and documentation. Cloning is not needed; [Installing the plugin from a checkout](docs/contributing.md#installing-the-plugin-from-a-checkout) is an optional path for contributors and local testing.
 
 | Step | Claude Code (in a session) | Codex (in a terminal) |
 |---|---|---|
-| Register the repository's marketplace | `/plugin marketplace add themodelsway/jobkit` | `codex plugin marketplace add themodelsway/jobkit` |
+| Register the marketplace | `/plugin marketplace add themodelsway/plugins` | `codex plugin marketplace add themodelsway/plugins` |
 | Install the plugin | `/plugin install jobkit@themodelsway` | `codex plugin add jobkit@themodelsway` |
 
 ## Install on Claude Code
 
 ### macOS and Linux
 
-1. Marketplace registration, in Claude Code: `/plugin marketplace add themodelsway/jobkit`
+1. Marketplace registration, in Claude Code: `/plugin marketplace add themodelsway/plugins`
 2. Plugin installation: `/plugin install jobkit@themodelsway`. When asked for a scope, choose user scope ("install for you"): it makes jobkit available in every folder on this computer. Project and local scope limit it to the current project, so it is missing from other folders. The terminal equivalent is `claude plugin install jobkit@themodelsway --scope user`.
 3. A new session makes the installed skills available.
 4. Check: jobkit is listed in the Installed tab of `/plugin`, or by `claude plugin list` in a terminal. If it is missing or disabled, see [Troubleshooting](#troubleshooting).
@@ -145,7 +145,7 @@ uv is a prerequisite on Windows as on the other systems ([Before you begin](#bef
 
 Codex support is for the Codex command line on macOS and Linux, running locally.
 
-1. Marketplace registration: `codex plugin marketplace add themodelsway/jobkit`
+1. Marketplace registration: `codex plugin marketplace add themodelsway/plugins`
 2. Plugin installation: `codex plugin add jobkit@themodelsway`
 3. Starting `codex` makes the installed skills available.
 4. Check: `codex plugin list --marketplace themodelsway` lists jobkit. If it is missing, see [Troubleshooting](#troubleshooting).

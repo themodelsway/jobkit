@@ -1,7 +1,7 @@
 {
-  "name": "themodelsway",
+  "name": "jobkit-dev",
   "interface": {
-    "displayName": "themodelsway"
+    "displayName": "jobkit-dev"
   },
   "plugins": [
     {

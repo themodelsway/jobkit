@@ -1,4 +1,4 @@
-"""Copy the marketplace into a clean folder: the two catalogs and the plugin, nothing else.
+"""Copy the development marketplace (jobkit-dev) into a clean folder: the two catalogs and the plugin, nothing else.
 
     python3 tools/clean_copy.py OUTPUT-FOLDER
 
@@ -53,7 +53,7 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     count = copy_to(Path(argv[0]).expanduser().resolve())
-    print(f"Copied {count} files to {argv[0]}. Add that folder as a local marketplace.")
+    print(f"Copied {count} files to {argv[0]}. Add that folder as a local marketplace (named jobkit-dev).")
     return 0
 
 

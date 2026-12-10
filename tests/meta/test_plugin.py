@@ -27,7 +27,7 @@ class ManifestTests(unittest.TestCase):
             market = load(path)
             (entry,) = market["plugins"]
             self.assertEqual((market["name"], entry["name"], entry["source"]),
-                             ("themodelsway", "jobkit", "./plugins/jobkit"), rel(path))
+                             ("jobkit-dev", "jobkit", "./plugins/jobkit"), rel(path))
             self.assertTrue((REPO_ROOT / entry["source"] / "plugin.json").is_file(), rel(path))
         self.assertTrue(load(MARKETPLACES[0])["owner"]["name"])
 

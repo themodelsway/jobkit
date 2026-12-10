@@ -28,20 +28,20 @@ An installed copy of the commands (`uv tool install`) does not follow later edit
 
 ## Installing the plugin from a checkout
 
-This is optional, for local testing; a normal installation does not use it. Installing from the `themodelsway/jobkit` repository requires no extra steps. The plugin is the `plugins/jobkit/` folder of the repository, so the installed copy holds that folder and not the contributor files at the repository root (tests, documentation, OpenSpec files).
+This is optional, for local testing; a normal installation does not use it. Normal installation uses the `themodelsway/plugins` marketplace and needs no checkout. The plugin is the `plugins/jobkit/` folder of the repository, so the installed copy holds that folder and not the contributor files at the repository root (tests, documentation, OpenSpec files).
 
 - **One session:** `claude --plugin-dir plugins/jobkit` loads the three skills in Claude Code for that session only.
-- **An installed copy:** a local-folder installation from a working checkout must be added as a marketplace, not as the plugin folder alone, and a plain copy of the checkout also carries `.git` and every file Git ignores. A clean copy holds the two marketplace catalogs and the plugin, without `.git` or any ignored file. The copy script needs Git and Python 3.11 or newer, on macOS, Linux or Windows (on Windows, use the `py -3` launcher or any Python 3.11 or newer):
+- **An installed copy:** a local-folder installation from a working checkout must be added as a marketplace, not as the plugin folder alone, and a plain copy of the checkout also carries `.git` and every file Git ignores. A clean copy holds the two development catalogs (named `jobkit-dev`) and the plugin, without `.git` or any ignored file. The copy script needs Git and Python 3.11 or newer, on macOS, Linux or Windows (on Windows, use the `py -3` launcher or any Python 3.11 or newer):
 
 ```
 python3 tools/clean_copy.py FULL-PATH-OF-A-NEW-FOLDER
 ```
 
-The copy holds the tracked files and new files Git does not ignore, and nothing else. It must be a new or empty folder outside the checkout. The folder (not the plugin folder inside it) is then added as the marketplace, with `/plugin marketplace add FULL-PATH-OF-A-NEW-FOLDER` in Claude Code or `codex plugin marketplace add FULL-PATH-OF-A-NEW-FOLDER` in Codex, and installation proceeds as in the [README](../README.md#install-on-claude-code). A local marketplace cannot be upgraded in place: an update means deleting the folder, running the script again and adding it again; editing the checkout does not change an installed copy.
+The copy holds the tracked files and new files Git does not ignore, and nothing else. It must be a new or empty folder outside the checkout. The folder (not the plugin folder inside it) is then added as the marketplace, with `/plugin marketplace add FULL-PATH-OF-A-NEW-FOLDER` in Claude Code or `codex plugin marketplace add FULL-PATH-OF-A-NEW-FOLDER` in Codex, and installation proceeds as in the [README](../README.md#install-on-claude-code), except that the plugin is installed from the development marketplace: `/plugin install jobkit@jobkit-dev` in Claude Code, `codex plugin add jobkit@jobkit-dev` in Codex (not `jobkit@themodelsway`). The name `jobkit-dev` is deliberately different from `themodelsway`, so a local test install does not replace the real marketplace; still, never test against the real agent configuration, and use a throw-away `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. A local marketplace cannot be upgraded in place: an update means deleting the folder, running the script again and adding it again; editing the checkout does not change an installed copy.
 
 ## Layout
 
-The plugin is the `plugins/jobkit/` folder, which holds everything used at run time: the skills, the commands and their project files, the installers and the manifests. The repository root holds the two marketplace catalogs and everything for contributors, none of which an installed plugin needs.
+The plugin is the `plugins/jobkit/` folder, which holds everything used at run time: the skills, the commands and their project files, the installers and the manifests. The repository root holds the two development catalogs (`jobkit-dev`, for local testing; the published marketplace is `themodelsway/plugins`) and everything for contributors, none of which an installed plugin needs.
 
 **The plugin (`plugins/jobkit/`)**
 
@@ -74,8 +74,8 @@ LICENSE, README.md       a copy of the license (a test keeps it equal to the roo
 **Repository root**
 
 ```
-.claude-plugin/          marketplace catalog for Claude Code (source: ./plugins/jobkit)
-.agents/plugins/         marketplace catalog for Codex (source: ./plugins/jobkit)
+.claude-plugin/          development catalog `jobkit-dev` for Claude Code (source: ./plugins/jobkit)
+.agents/plugins/         development catalog `jobkit-dev` for Codex (source: ./plugins/jobkit)
 README.md, LICENSE       the documentation and the canonical license
 ```
 
@@ -85,7 +85,7 @@ README.md, LICENSE       the documentation and the canonical license
 tests/                   mirrors plugins/jobkit/src/jk; meta/ checks the repository's own files; every test runs in a throw-away home folder
 openspec/specs/          the behavior each area promises (requirements and scenarios)
 docs/                    manual.md (index), guides/ (one page per skill, with its commands), references/ (the stored data), contributing.md
-tools/                   pins.py (regenerate the pinned versions), clean_copy.py (clean marketplace copy for a local install)
+tools/                   pins.py (regenerate the pinned versions), clean_copy.py (clean copy of the `jobkit-dev` catalogs and plugin for a local install)
 pyproject.toml, uv.lock  the contributor workspace: one lockfile and one environment around plugins/jobkit
 .python-version          the same Python version as the plugin's
 pyrightconfig.json       type-check settings
@@ -112,6 +112,8 @@ uv run pylint --rcfile .pylintrc plugins/jobkit/src # deeper lint (.pylintrc)
 ```
 
 **Versions.** The version lives in `plugins/jobkit/pyproject.toml`; `plugins/jobkit/plugin.json` and `plugins/jobkit/.claude-plugin/plugin.json` must carry the same one (the tests check). After `uv lock`, regenerate the pinned versions with `uv run python tools/pins.py`. A change to any pin (`plugins/jobkit/setup/constraints.txt`, `plugins/jobkit/.python-version`, the uv version at the top of both installers) needs a new version in `plugins/jobkit/pyproject.toml`, so installed helpers are offered the update; the tests check this too.
+
+**Releasing a version.** Bump the version in `plugins/jobkit/pyproject.toml` and both manifests (see Versions), then push. Then, in the `themodelsway/plugins` repository, set the `jobkit` entry's `sha` (and `ref`, if the release is tagged) in both of its marketplace files to that commit and run its checks. The pin is what users receive; pushing here alone releases nothing to them.
 
 **Pre-commit hook.** It runs gitleaks (secret scan of the staged changes), the personal-terms check, ruff, pyright and the tests before every commit. Enable it once per clone:
 
