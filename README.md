@@ -178,6 +178,7 @@ Common problems:
 
 - **The agent does not know a plugin command** (`/plugin` or `codex plugin` is not recognized): the agent is too old. Update it and try again.
 - **jobkit or the marketplace is not found:** register the marketplace again (first row of the table in [Before you begin](#before-you-begin)), then install. In Claude Code, a plugin installed at project or local scope is missing from other folders; install it again at user scope. A plugin shown as disabled is turned on in the Installed tab of `/plugin` or with `claude plugin enable jobkit@themodelsway`.
+- **Installed from the old `themodelsway/jobkit` address, and updates fail or find nothing:** remove the old marketplace (`claude plugin marketplace remove themodelsway` in Claude Code, `codex plugin marketplace remove themodelsway` in Codex), register `themodelsway/plugins` as in [Before you begin](#before-you-begin), then install jobkit again. Your data and the commands are left alone.
 - **The skills do not respond to a request:** start a new session after installing or updating, and name jobkit in the request.
 - **Setup did not finish:** setup downloads software, so the computer must be online and the agent must be allowed to download. When setup does not finish, the skill tells the agent to show the setup command to paste into a terminal (review it and run it there). Asking again carries on from where it stopped.
 
