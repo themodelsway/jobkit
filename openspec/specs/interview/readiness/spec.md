@@ -6,11 +6,15 @@ Report evidence of readiness per area from the user's logged drills, read-only. 
 ## Requirements
 
 ### Requirement: Evidence labels, no single score
-Each role-knowledge card and leadership question SHALL get one label: untested, some gaps, solid-unlogged, solid-once, solid-repeated or aging. The system SHALL NOT compute a single percentage.
+Each role-knowledge card and leadership question SHALL read as one of: Not tried, Some gaps, Solid, Self-rated (marked solid with no logged answer) or Due for review. The system SHALL NOT compute a single percentage.
 
 #### Scenario: Two good days
 - **WHEN** a card is graded 2 on two different days
-- **THEN** its label is solid-repeated
+- **THEN** its result is Solid
+
+#### Scenario: Marked by hand
+- **WHEN** a card is set to solid with no logged answer
+- **THEN** its result is Self-rated
 
 ### Requirement: Only real answers count
 Only log entries with a non-empty answer SHALL count, and tutor-lesson entries SHALL count only when the quiz was passed.
@@ -20,15 +24,15 @@ Only log entries with a non-empty answer SHALL count, and tutor-lesson entries S
 - **THEN** it is ignored
 
 ### Requirement: Aging
-A solid answer last drilled more than `--days` ago SHALL be labeled aging; when `--days` is not given the window SHALL be the stored retest window (30 when none is stored). An item whose solid answers are all older than the window SHALL also be aging, whatever later lessons logged.
+A solid answer last drilled more than `--days` ago SHALL read Due for review; when `--days` is not given the window SHALL be the stored retest window (30 when none is stored). An item whose solid answers are all older than the window SHALL also be Due for review, whatever later lessons logged.
 
 #### Scenario: Old solid answer
 - **WHEN** the last solid answer is 45 days old
-- **THEN** the label is aging
+- **THEN** the result is Due for review
 
 #### Scenario: Stored window
 - **WHEN** the stored retest window is 60 and the last solid answer is 45 days old
-- **THEN** the label is not aging, and `--days 30` makes it aging for that run
+- **THEN** the item is not due, and `--days 30` makes it due for that run
 
 ### Requirement: Story and leadership status
 Stories SHALL be labeled empty, draft, done, done-rehearsed (done, with an answer logged within `--days`) or done-aging (done, but every logged answer is older). The label says attempted, not graded. Leadership questions SHALL show how many examples with content are filled against the target (up to three employers).
@@ -56,14 +60,14 @@ The report SHALL NOT change any stored data.
 - **THEN** the database is unchanged, including its modification time
 
 ### Requirement: List answers due for a retest
-`readiness --due` SHALL list, instead of the report, the items labeled aging or done-aging, each with its id, name, the date of its last good answer and its age in days. It SHALL be read-only, use the same window rules as the report, and print "none due" when the list is empty.
+`readiness --due` SHALL list, instead of the report, the items that are Due for review or done-aging, each with its id, name, the date of its last good answer and its age in days. It SHALL be read-only, use the same window rules as the report, and print "none due" when the list is empty.
 
 #### Scenario: Two items due
 - **WHEN** two items have good answers older than the window and one has a recent one
 - **THEN** only the two older items are listed with their ages
 
 #### Scenario: Nothing due
-- **WHEN** no item is aging
+- **WHEN** no item is due
 - **THEN** the output says none are due and the exit status is 0
 
 ### Requirement: Limit to a target company
@@ -113,9 +117,45 @@ The company report SHALL NOT change any stored data, and `--due` SHALL accept `-
 
 ### Requirement: Role-question evidence
 
-Readiness SHALL report evidence for stored role questions. `--role` SHALL select the questions for the named role, and with `--due` SHALL limit the results to its aging questions.
+Readiness SHALL report evidence for stored role questions. `--role` SHALL select the questions for the named role, and with `--due` SHALL limit the results to its questions that are due for review.
 
 #### Scenario: Role questions without cards
 
 - **WHEN** the user has practiced a saved role question and has no knowledge-card catalog
-- **THEN** readiness reports the question's evidence label without requiring a catalog
+- **THEN** readiness reports the question's result without requiring a catalog
+
+### Requirement: Sessions in progress
+The report SHALL start with the open sessions, most recently used first, each with its title, the number of items answered, the number of items in it and the date it was last practiced.
+
+#### Scenario: One open session
+- **WHEN** a session with 8 items has one logged item and is not closed
+- **THEN** the report lists it as 1 of 8
+
+#### Scenario: Nothing open
+- **WHEN** no session is open
+- **THEN** the section says there are none
+
+### Requirement: Topic table
+Role-knowledge cards, leadership questions and role questions SHALL be shown as rows of Topic, Latest result, Sessions practiced and Last practiced, weakest result first.
+
+#### Scenario: With a job description
+- **WHEN** `--jd` is given
+- **THEN** every card it touches has a row, including those not tried
+
+#### Scenario: Without a job description
+- **WHEN** `--jd` is not given
+- **THEN** only practiced items have rows and the rest are counted by area as not tried
+
+### Requirement: Sessions practiced
+The count SHALL be the number of different sessions holding an answer for the item that counts as real practice.
+
+#### Scenario: Two sessions on one day
+- **WHEN** a card is answered in two sessions on the same day
+- **THEN** its row shows 2 sessions practiced and its result is judged by the same days as before
+
+### Requirement: Dates in the report
+Dates in the report's tables SHALL show the month, day and year, as in Dec 13, 2026.
+
+#### Scenario: Practice in an earlier year
+- **WHEN** an item was last practiced on 13 December 2025
+- **THEN** its row reads Dec 13, 2025

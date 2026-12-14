@@ -54,11 +54,11 @@ In tutor sessions a logged confidence SHALL be capped at 1, and a passed quiz (`
 - **THEN** it is stored as 1
 
 ### Requirement: A lesson does not refresh a drill date
-A tutor lesson that does not raise confidence SHALL NOT change the item's last-drilled date, so old solid answers still read as aging. A passed quiz SHALL count as a drill and set the last-drilled date to today.
+A tutor lesson that does not raise confidence SHALL NOT change the item's last-drilled date, so old solid answers are still due for review. A passed quiz SHALL count as a drill and set the last-drilled date to today.
 
 #### Scenario: Quiz on an old solid card
 - **WHEN** a passed quiz (`--quiz`, confidence 2) is logged for a card already at confidence 2 and last drilled long ago
-- **THEN** its last-drilled date is today, so it is no longer aging
+- **THEN** its last-drilled date is today, so it is no longer due for review
 
 #### Scenario: Lesson on an old solid card
 - **WHEN** a tutor lesson without a passed quiz is logged for a card at confidence 2

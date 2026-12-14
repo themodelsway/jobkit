@@ -1,12 +1,14 @@
 """Tests for plugins/jobkit/src/jk/interview/readiness.py: the readiness report, retest reminders and a company's values."""
 import argparse
 import json
+import re
 import unittest
 from datetime import date, timedelta
 from unittest import mock
 
 from jk import store
 from jk.interview import cards, lead, readiness, sessions, tables
+from jk.interview import readiness_table as view
 from jk.interview import target_tables as tt
 from jk.user import profile as up
 from tests.interview.support import SessionCase, TargetCase, drop_catalog, fact, store_company
@@ -45,7 +47,7 @@ class ReadinessTests(SessionCase):
     def test_report_sections_and_jd_filter(self):
         code, out, _ = self.cli(readiness.main)
         self.assertEqual(code, 0)
-        for text in ("ROLE KNOWLEDGE", "LEADERSHIP", "STAR STORIES: none yet", "WORK ON NEXT", "Note: labels come from"):
+        for text in ("SESSIONS IN PROGRESS: none.", "ROLE KNOWLEDGE", "LEADERSHIP", "STAR STORIES: none yet", "WORK ON NEXT", "Note: labels come from"):
             self.assertIn(text, out)
         jd = self.tmp / "jd.txt"
         jd.write_text("We need VPC expertise.", encoding="utf-8")
@@ -60,8 +62,8 @@ class ReadinessTests(SessionCase):
         self.assertEqual(self.cli(cards.main, "track", "add", "product", "--seed", "-", stdin=json.dumps(seed))[0], 0)
         self.cli(cards.main, "init", "--track", "product")
         out = self.cli(readiness.main)[1]
-        self.assertRegex(out, r"product: Cases\s+1 items")
-        self.assertRegex(out, r"product: Role-plays\s+1 items")
+        self.assertRegex(out, r"product: Cases\s+1\n")
+        self.assertRegex(out, r"product: Role-plays\s+1\n")
         sid = self.new_session("--kind", "role-play")
         self.assertEqual([i["id"] for i in self.session(sid)["queue"]], ["product-role-push-back"])
 
@@ -132,9 +134,9 @@ class RetestTests(SessionCase):
     def test_report_label_follows_the_stored_window(self):
         a = self.cards()[0]
         self.solid(a, 45)
-        self.assertIn("aging", self.cli(readiness.main)[1])
+        self.assertIn("Due for review", self.cli(readiness.main)[1])
         self.window(60)
-        self.assertNotIn("aging 1", self.cli(readiness.main)[1])
+        self.assertNotIn("Due for review", self.cli(readiness.main)[1])
 
     def test_due_cannot_be_combined_with_jd(self):
         jd = self.tmp / "jd.txt"
@@ -237,6 +239,46 @@ class RetestTests(SessionCase):
             self.assertEqual({call.args[1] for call in spy.call_args_list}, {expected})
 
 
+class ReportTableTests(SessionCase):
+    """Open sessions and the topic tables."""
+
+    def log(self, sid, item, confidence):
+        code, _, err = self.cli(sessions.main, "log", sid, item, "--question", "q", "--answer", "a",
+                                "--grade", "g", "--confidence", str(confidence))
+        self.assertEqual(code, 0, err)
+
+    def rows(self, out, name):
+        return [re.split(r"\s{2,}", text.strip()) for text in out.splitlines() if text.strip().startswith(name + "  ")]
+
+    def test_open_session_shows_progress_and_a_closed_one_does_not(self):
+        sid = self.new_session()
+        self.log(sid, self.session(sid)["queue"][0]["id"], 1)
+        out = self.cli(readiness.main)[1]
+        today = view.day(date.today().isoformat())
+        self.assertEqual(self.rows(out, "Warm up"), [["Warm up", "1 of 3", today]])
+        self.cli(sessions.main, "close", sid)
+        self.assertIn("SESSIONS IN PROGRESS: none.", self.cli(readiness.main)[1])
+
+    def test_two_sessions_on_one_day_count_twice(self):
+        first, second = self.new_session(), self.new_session()
+        item = self.session(first)["queue"][0]["id"]
+        self.log(first, item, 2)
+        self.log(second, item, 2)
+        name = next(c["name"] for c in cards.catalog()["cards"] if c["id"] == item)
+        today = view.day(date.today().isoformat())
+        self.assertEqual(self.rows(self.cli(readiness.main)[1], name), [[name, "Solid", "2", today]])
+        self.assertEqual(readiness.label(2, date.today().isoformat(), readiness.attempts()[item], 30), "solid-once")
+
+    def test_job_description_lists_untried_cards(self):
+        jd = self.tmp / "jd.txt"
+        jd.write_text("We need VPC expertise.", encoding="utf-8")
+        out = self.cli(readiness.main, "--jd", str(jd))[1]
+        self.assertEqual(self.rows(out, "VPC"), [["VPC", "Not tried", "0", "-"]])
+
+    def test_dates_carry_the_year(self):
+        self.assertEqual(view.day("2025-12-13T09:00:00"), "Dec 13, 2025")
+
+
 class ReadinessLabelTests(unittest.TestCase):
     def test_old_solid_answers_read_as_aging_even_with_recent_lesson(self):
         today = date.today()
@@ -262,7 +304,7 @@ class ReadinessOptionTests(SessionCase):
         tables.replace_progress({**tables.load_progress(), "vpc": card})
 
         def aging(days):
-            return self.cli(readiness.main, "--days", str(days))[1].count("aging")
+            return self.cli(readiness.main, "--days", str(days))[1].count("Due for review")
 
         self.assertGreater(aging(30), 0)
         self.assertEqual(aging(100000), 0)

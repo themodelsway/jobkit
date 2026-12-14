@@ -39,7 +39,7 @@ Once installed, start the agent in a new empty folder, not in the folder that ho
 1. **Resume import.** The skill takes the folder that holds the resumes, finds the resume files (PDF, Word, Markdown or text) in it and its subfolders, and imports them into the jobkit datastore. The jobkit commands only read the files in that folder, and the skills tell the agent never to change them.
 2. **Topic instruction.** The tutor explains a topic, a question or one of the user's stories first, then checks understanding with a short quiz.
 3. **Practice.** A mock interview asks first, gives no hints, then grades the answers. A session can be stopped and resumed later.
-4. **Readiness assessment.** A report shows what has been rehearsed, what is solid and what is still untested, optionally for a supplied job posting.
+4. **Readiness assessment.** A report shows what is in progress, what is solid and what has not been tried, optionally for a supplied job posting.
 5. **Beta: resume tailoring.** For a supplied job posting, the skill builds a tailored draft resume or estimates how well the stored resumes match the posting.
 
 ## Features
@@ -71,7 +71,7 @@ The tutor teaches a card, question or story first, then checks understanding wit
 
 ### Readiness
 
-A report of coverage and evidence per area, optionally limited to one job posting. Each card or question reads as untested, some gaps, solid-once, solid-repeated, aging or solid-unlogged (confidence recorded by hand, no logged answer); stories show their status and recent rehearsal. There is deliberately no single score.
+A report of coverage and evidence per area, optionally limited to one job posting. It starts with the unfinished sessions, then lists topics with their latest result (Not tried, Some gaps, Solid, Self-rated or Due for review), the number of sessions practiced and the date last practiced; stories show their status and recent rehearsal. There is deliberately no single score.
 
 ### Resume tailoring and match score (beta)
 
@@ -265,7 +265,7 @@ Save the name and contact line once with `profile header set NAME CONTACT_LINE` 
 | `match-score` | The match score, in three steps: `extract`, `check`, `run`. The model used by the agent rates each requirement against the lines; the command does the arithmetic. `extract` saves the posting, and the later steps can name it with `--key`. |
 | `build-resume JD` | Writes a tailored Markdown resume. Name and contact come from the saved header (`profile header`), never from the resume data. |
 | `prep`, `cards`, `lead`, `questions` | Stories, role-knowledge cards, leadership questions, and questions for a role. |
-| `target` | Researched target companies: each fact with its link, quote, label and date read. |
+| `target` | Saved research on target companies: each fact with its link, quote, label and date read. |
 | `sessions`, `readiness` | Practice sessions and the readiness report. |
 
 For the top commands to explore profile settings, interview preparation and tutoring progress, see [docs/explore.md](docs/explore.md). Full reference: [docs/manual.md](docs/manual.md) (how to use each skill, and every command and option under the skill that uses it) and [docs/references/data-structures.md](docs/references/data-structures.md) (the stored data). Every command has `--help`, and the verbs are the same everywhere: `init`, `status`, `list`, `show ID`, `next`, `set ID FIELD VALUE`, `for-jd JD`. Messages go to stdout, problems to stderr with exit status 1. In a checkout, every command runs as `uv run <command>` or `uv run python -m jk.<group>.<tool>` (see [Contributing](docs/contributing.md)).

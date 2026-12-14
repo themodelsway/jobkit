@@ -38,7 +38,7 @@ Conventions shared by all commands:
 | `query-resume` | Rank and search resume lines | [resume-workflows.md](guides/resume-workflows.md#query-resume) |
 | `readiness` | The readiness report | [tutor.md](guides/tutor.md#readiness) |
 | `sessions` | Resumable practice sessions | [interview-prep.md](guides/interview-prep.md#sessions) |
-| `target` | Researched target companies | [interview-prep.md](guides/interview-prep.md#target) |
+| `target` | Saved research on target companies | [interview-prep.md](guides/interview-prep.md#target) |
 
 ---
 

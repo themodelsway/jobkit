@@ -102,7 +102,7 @@ class QuestionTests(HomeCase):
         self.assertEqual(result[0], 0, result[2])
         code, out, err = call(readiness.main, "--role", ROLE)
         self.assertEqual(code, 0, err)
-        self.assertIn("solid-once 1", out)
+        self.assertRegex(out, r"Solid\s+1\s+")
         self.assertNotIn("People Partner", out)
         self.assertEqual(call(questions.main, "remove", item)[0], 0)
         self.assertEqual(call(questions.main, "remove", following)[0], 0)

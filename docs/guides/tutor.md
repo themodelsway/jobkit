@@ -20,13 +20,15 @@ Requests use plain language and fall into these categories:
 
 ## Readiness report
 
-A readiness request produces the readiness report. It shows coverage and evidence for each area (knowledge cards, role questions, leadership questions and stories), optionally limited to one job posting. Each item carries one of these labels:
+A readiness request produces the readiness report. It starts with the unfinished sessions, then lists topics (knowledge cards, role questions and leadership questions), optionally limited to one job posting, as **Topic, Latest result, Sessions practiced, Last practiced**. Each result is one of:
 
-- **untested**: no real answer yet.
-- **some gaps**: tried, with gaps.
-- **solid-once** or **solid-repeated**: answered well once, or on more than one day.
-- **aging**: answered well, but not practiced for longer than the retest window.
-- **solid-unlogged**: confidence recorded by hand, with no logged answer.
+- **Not tried**: no real answer yet.
+- **Some gaps**: tried, with gaps.
+- **Solid**: answered well.
+- **Self-rated**: marked solid by hand, with no logged answer.
+- **Due for review**: answered well, but not practiced for longer than the retest window.
+
+Without a job posting only practiced topics are listed; the rest are counted by area.
 
 Stories carry their own labels: empty, draft, done, done-rehearsed or done-aging. These record attempts, not answer quality.
 
@@ -42,6 +44,6 @@ The tutor uses the same commands as interview-prep (`prep`, `cards`, `lead`, `qu
 
 ### `readiness`
 
-`readiness [--jd FILE] [--role ROLE] [--days N] [--target COMPANY] [--due [--json] [-o FILE]]`: coverage and evidence per area across cards, role questions, leadership questions and stories. Read-only. `--role ROLE` limits the role-question section to the named role, including with `--jd`. With `--due`, it limits retests to that role's questions. `--jd` limits it to what a job description touches (role-knowledge cards and stories). `--days` is how old a solid answer may be before it reads as aging; the default is the stored retest window (`profile set reassess_days N`, 30 when none is set). `--due` prints, instead of the report, the items due for a retest (the ones the report labels `aging` or `done-aging`): id, name, the date of the last good answer and its age in days, oldest first, or `none due`; `--json` and `-o FILE` give it as JSON or write it to a file; it cannot be combined with `--jd`. `--target COMPANY` adds a section for a researched company: every company value with its state (`covered`, `possible`, `no story`, `needs your judgment`) and the stories and leadership questions that match it, each with its label and "matched by word" when it matched only by a hint word; no overall percentage. With `--jd` both narrow the same report: every value is still listed, with only the stories the job description also selects. With `--due`, only the due items that match a company value are listed, or the number due in all and that none match. A saved default company is never applied here.
+`readiness [--jd FILE] [--role ROLE] [--days N] [--target COMPANY] [--due [--json] [-o FILE]]`: coverage and evidence per area across cards, role questions, leadership questions and stories. Read-only. `--role ROLE` limits the role-question section to the named role, including with `--jd`. With `--due`, it limits retests to that role's questions. `--jd` limits it to what a job description touches (role-knowledge cards and stories). `--days` is how old a solid answer may be before it reads as aging; the default is the stored retest window (`profile set reassess_days N`, 30 when none is set). `--due` prints, instead of the report, the items due for a retest (the ones the report shows as `Due for review` or `done-aging`): id, name, the date of the last good answer and its age in days, oldest first, or `none due`; `--json` and `-o FILE` give it as JSON or write it to a file; it cannot be combined with `--jd`. `--target COMPANY` adds a section for a researched company: every company value with its state (`covered`, `possible`, `no story`, `needs your judgment`) and the stories and leadership questions that match it, each with its label and "matched by word" when it matched only by a hint word; no overall percentage. With `--jd` both narrow the same report: every value is still listed, with only the stories the job description also selects. With `--due`, only the due items that match a company value are listed, or the number due in all and that none match. A saved default company is never applied here.
 
-Labels: `untested`, `some gaps`, `solid-unlogged`, `solid-once`, `solid-repeated`, `aging` (also when every solid answer is older than `--days`). Stories: `empty`, `draft`, `done`, `done-rehearsed` (answer logged within `--days`), `done-aging`; a story label says attempted, not graded. A tutor lesson does not refresh the last-drilled date. There is deliberately no single score.
+Results: `Not tried`, `Some gaps`, `Self-rated`, `Solid`, `Due for review` (also when every solid answer is older than `--days`). Stories: `empty`, `draft`, `done`, `done-rehearsed` (answer logged within `--days`), `done-aging`; a story label says attempted, not graded. A tutor lesson does not refresh the last-drilled date. There is deliberately no single score.

@@ -80,7 +80,7 @@ Questions SHALL support practice and tutor sessions, shared confidence, readines
 
 - **WHEN** a saved role question is answered and graded solid in a practice session
 - **THEN** readiness shows the evidence under role questions, even without a knowledge-card catalog
-- **AND** an aging answer is eligible for a retest
+- **AND** an answer due for review is eligible for a retest
 
 #### Scenario: Removed question in a queue
 

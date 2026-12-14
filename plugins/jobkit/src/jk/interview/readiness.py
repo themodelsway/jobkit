@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Readiness report across role-knowledge cards, role and leadership questions, and STAR stories.
 
-  readiness                 # summary per area / category / company, plus gaps to work on
+  readiness                 # open sessions, practiced topics, stories, and what to work on next
   readiness --jd jd.txt     # same, limited to what that job description touches (role-knowledge cards + stories)
   readiness --role ROLE     # include the saved questions for this role; with --due, limit retests to this role
   readiness --days 30       # a "solid" answer older than this many days counts as aging (default: the stored
@@ -10,16 +10,18 @@
   readiness --target NAME   # add evidence per value of a researched company (`target`); with --jd, only what both
                             # select; with --due, only the due items that match a value of that company
 
-This is evidence, not a score. Each item gets one label from your own logged drills:
-  untested        never drilled
-  some gaps       drilled, graded 1
-  solid-unlogged  set to 2 by hand, with no logged answer behind it
-  solid-once      graded 2 in logged answers on a single day (could be luck)
-  solid-repeated  graded 2 in logged answers on at least two different days
-  aging           graded 2 but last drilled more than --days ago, or every graded 2 older than --days
+This is evidence, not a score. The report starts with the open sessions, then shows topics as
+Topic | Latest result | Sessions practiced | Last practiced. The latest result comes from your own logged drills:
+  Not tried        never drilled
+  Some gaps        drilled, graded 1
+  Self-rated       set to 2 by hand, with no logged answer behind it
+  Solid            graded 2 in logged answers
+  Due for review   graded 2 but last drilled more than --days ago, or every graded 2 older than --days
+Sessions practiced counts the sessions holding an answer for the item. Without --jd only practiced topics have a
+row; the rest are counted by area as not tried.
 Only logged entries with a non-empty answer count. Entries from tutor lessons count only when the quiz was passed.
 For stories: empty / draft / done / done-rehearsed (done, answer logged within --days) / done-aging (older).
-For leadership: the question label plus how many examples with content are filled (target: up to 3 employers).
+For leadership: the question's row, plus how many examples with content are filled (target: up to 3 employers).
 There is deliberately no single percentage: it would hide thin evidence and the grades come from practice, not from a real interviewer.
 """
 from __future__ import annotations
@@ -37,19 +39,20 @@ from jk.interview import cards as deck
 from jk.interview import lead
 from jk.interview import prep
 from jk.interview import question_tables as qt
+from jk.interview import readiness_table as view
 from jk.interview import tables, targets
 from jk.interview.story_model import Engagement, Story
 from jk.resumes import query_resume as qr
 from jk.user import profile as up
 
-ORDER: Final[tuple[str, ...]] = ("untested", "some gaps", "solid-unlogged", "solid-once", "aging", "solid-repeated")
+ORDER: Final[tuple[str, ...]] = tuple(view.SHOWN)
 STORY_LABELS: Final[tuple[str, ...]] = ("empty", "draft", "done", "done-rehearsed", "done-aging")
 WEAK_LABELS: Final[tuple[str, ...]] = ("untested", "some gaps", "aging")
 MAX_GAPS: Final[int] = 8
 SHOWN_NEXT: Final[int] = 5
 NOTE: Final[str] = (
     "Note: labels come from your own practice answers as graded in sessions. They show coverage and how "
-    "well-tested an answer is, not how an interviewer will score you. One 'solid' attempt is weak evidence; "
+    "well-tested an answer is, not how an interviewer will score you. A Solid result from one day is weak evidence; "
     "repeat it on another day.")
 
 
@@ -80,11 +83,28 @@ def label(conf: int, last: str | None, evidence: Evidence | None, max_age: int) 
     return "solid-repeated" if len(days) >= 2 else "solid-once" if days else "solid-unlogged"
 
 
-def line(name: str, labels: Sequence[str], width: int = 30) -> str:
-    """One report row: the name, the item count and how many items carry each label."""
-    counts = Counter(labels)
-    parts = "  ".join(f"{k} {counts[k]}" for k in ORDER if counts[k])
-    return f"  {name:<{width}} {len(labels):>3} items | {parts}"
+class Practice(TypedDict):
+    """What the tables are built from: the evidence and the session count of every item."""
+
+    hist: Mapping[str, Evidence]
+    sessions: Mapping[str, int]
+
+
+def row(item: str, topic: str, lab: str, drilled: str | None, practice: Practice) -> view.Row:
+    """One table row, dated by the newest logged answer, else the stored last drill."""
+    answered = practice["hist"].get(item, {}).get("answered")
+    last = None if lab == "untested" else max(answered) if answered else drilled
+    return view.Row(topic, lab, practice["sessions"].get(item, 0), last)
+
+
+def print_rows(rows: Sequence[tuple[str, view.Row]], every: bool) -> None:
+    """Print (area, row) pairs: all of them, or only the tried ones with the rest counted by area."""
+    listed = [r for _, r in rows if every or r.label != "untested"]
+    if listed:
+        print(view.topics(listed))
+    rest = Counter(area for area, r in rows if not every and r.label == "untested")
+    if rest:
+        print(view.not_tried(rest))
 
 
 # ---------------------------------------------------------------- role knowledge
@@ -103,24 +123,22 @@ def card_label(card: deck.Card, prog: Mapping[str, deck.Progress], hist: Mapping
     return label(p["confidence"], p["last_drilled"], hist.get(card["id"]), days)
 
 
-def knowledge_section(jd_text: str | None, hist: Mapping[str, Evidence], days: int) -> list[tuple[int, str, str]]:
-    """Print the role-knowledge summary and return weak key cards by priority."""
+def knowledge_section(jd_text: str | None, practice: Practice, days: int) -> list[tuple[int, str, str]]:
+    """Print the role-knowledge table and return weak key cards by priority."""
     cat = deck.catalog()
     cards = jd_cards(jd_text, cat) if jd_text is not None else cat["cards"]
     prog = deck.progress()["cards"]
     several = len({deck.track_of(c) for c in cat["cards"]}) > 1
-    by_area: dict[str, list[str]] = defaultdict(list)
+    rows: list[tuple[str, view.Row]] = []
     weak: list[tuple[int, str, str]] = []
     for card in cards:
-        lab = card_label(card, prog, hist, days)
-        by_area[deck.area_label(card, several)].append(lab)
+        lab = card_label(card, prog, practice["hist"], days)
+        drilled = deck.progress_of(dict(prog), card["id"])["last_drilled"]
+        rows.append((deck.area_label(card, several), row(card["id"], card["name"], lab, drilled, practice)))
         if card["tier"] == 1 and lab in WEAK_LABELS:
             weak.append((ORDER.index(lab), card["name"], lab))
-    print("ROLE KNOWLEDGE" + (" (cards matching the JD)" if jd_text is not None else ""))
-    for area, labels in sorted(by_area.items()):
-        print(line(area, labels))
-    print(line("Key topics (your list)",
-               [card_label(c, prog, hist, days) for c in cards if c["tier"] == 1 and c["kind"] == "topic"]))
+    print("\nROLE KNOWLEDGE" + (" (cards matching the JD)" if jd_text is not None else ""))
+    print_rows(rows, jd_text is not None)
     topics = [c for c in cards if c["kind"] == "topic"]
     unchecked = sum(1 for c in topics if c.get("verified_on") is None)
     print(f"  Topics without a recorded lifecycle verification: {unchecked} of {len(topics)} topics "
@@ -132,7 +150,7 @@ def knowledge_section(jd_text: str | None, hist: Mapping[str, Evidence], days: i
 
 # ---------------------------------------------------------------- leadership
 
-def lead_section(jd_text: str | None, hist: Mapping[str, Evidence], days: int) -> list[tuple[int, str, str, str]]:
+def lead_section(jd_text: str | None, practice: Practice, days: int) -> list[tuple[int, str, str, str]]:
     """Print the leadership summary; returns the gaps (sort key, question id, label, examples text)."""
     if jd_text is not None:
         print("\nLEADERSHIP: not filtered by a JD; run without --jd for the full view.")
@@ -142,18 +160,17 @@ def lead_section(jd_text: str | None, hist: Mapping[str, Evidence], days: int) -
         return []
     questions, progress = lead.cards(), lead.prog()["questions"]
     target = lead.example_target()
-    by_category: dict[str, list[str]] = defaultdict(list)
+    rows: list[tuple[str, view.Row]] = []
     gaps: list[tuple[int, str, str, str]] = []
     for question in questions:
         p = progress.get(question["id"], lead.blank())
-        lab = label(p["confidence"], p["last_drilled"], hist.get(question["id"]), days)
-        by_category[question["category"]].append(lab)
+        lab = label(p["confidence"], p["last_drilled"], practice["hist"].get(question["id"]), days)
+        rows.append((question["category"], row(question["id"], question["question"], lab, p["last_drilled"], practice)))
         text = lead.examples_text(p)
         if lab in WEAK_LABELS or lead.example_gap(p):
             gaps.append((ORDER.index(lab), question["id"], lab, text))
     print("\nLEADERSHIP")
-    for category, labels in sorted(by_category.items()):
-        print(line(category, labels))
+    print_rows(rows, False)
     filled = sum(lead.filled_examples(progress.get(q["id"], lead.blank())) for q in questions)
     na = sum(lead.skipped_examples(progress.get(q["id"], lead.blank())) for q in questions)
     print(f"  STAR examples filled: {filled} of {len(questions) * target} (question x up to {lead.TOP_N} employers)"
@@ -262,7 +279,7 @@ def question_labels(role: qt.RoleResearch, progress: Mapping[str, qt.Progress], 
     return rows
 
 
-def question_section(roles: Sequence[qt.RoleResearch], hist: Mapping[str, Evidence],
+def question_section(roles: Sequence[qt.RoleResearch], practice: Practice,
                      days: int) -> list[tuple[str, str]]:
     """Print question evidence by role and return questions to work on."""
     if not any(role["questions"] for role in roles):
@@ -272,9 +289,11 @@ def question_section(roles: Sequence[qt.RoleResearch], hist: Mapping[str, Eviden
     progress = qt.load_progress()
     weak: list[tuple[str, str]] = []
     for role in roles:
-        labels = question_labels(role, progress, hist, days)
+        labels = question_labels(role, progress, practice["hist"], days)
         if labels:
-            print(line(role["role"], [lab for _, _, lab in labels]))
+            print(f"  Role: {role['role']}")
+            print_rows([(role["role"], row(q["id"], q["question"], lab, entry["last_drilled"], practice))
+                        for q, entry, lab in labels], False)
             weak.extend((q["id"], lab) for q, _, lab in labels if lab in WEAK_LABELS)
     return weak
 
@@ -346,7 +365,7 @@ def target_section(company: Mapping[str, object], jd_text: str | None, hist: Map
         for item in items.values():
             how = targets.how(value, item)
             if how:
-                print(f"    {item.id} [{item_label(item, hist, days)}]" + (" matched by word" if how == "word" else ""))
+                print(f"    {item.id} [{view.shown(item_label(item, hist, days))}]" + (" matched by word" if how == "word" else ""))
 
 
 def due_for_target(rows: list[Due], name: str) -> list[Due]:
@@ -383,13 +402,13 @@ def print_next(weak: Sequence[tuple[int, str, str]], gaps: Sequence[tuple[int, s
     """The 'WORK ON NEXT' list."""
     print("\nWORK ON NEXT")
     for _, name, lab in weak:
-        print(f"  knowledge: {name} ({lab})")
+        print(f"  knowledge: {name} ({view.shown(lab)})")
     for _, qid, lab, text in gaps[:SHOWN_NEXT]:
-        print(f"  leadership: {qid} ({lab}, {text})")
+        print(f"  leadership: {qid} ({view.shown(lab)}, {text})")
     for company, theme, lab in todo[:SHOWN_NEXT]:
         print(f"  story: {company} / {theme} ({lab})")
     for qid, lab in role_gaps[:SHOWN_NEXT]:
-        print(f"  role question: {qid} ({lab})")
+        print(f"  role question: {qid} ({view.shown(lab)})")
 
 
 def cmd_report(args: argparse.Namespace) -> None:
@@ -405,10 +424,12 @@ def cmd_report(args: argparse.Namespace) -> None:
     has_catalog = tables.has_catalog()
     if not has_catalog and not args.role and not any(role["questions"] for role in roles):
         raise ToolError("No card catalog yet: run `cards init --track NAME` (`cards tracks` lists them).")
-    weak = knowledge_section(jd_text, hist, days) if has_catalog else []
-    gaps = lead_section(jd_text, hist, days)
+    practice = Practice(hist=hist, sessions=tables.practice_sessions())
+    print(view.open_sessions(tables.session_rows()))
+    weak = knowledge_section(jd_text, practice, days) if has_catalog else []
+    gaps = lead_section(jd_text, practice, days)
     todo = story_section(jd_text, hist, days)
-    role_gaps = question_section(roles, hist, days) if jd_text is None or args.role else []
+    role_gaps = question_section(roles, practice, days) if jd_text is None or args.role else []
     print_next(weak, gaps, todo, role_gaps)
     if company is not None:
         target_section(company, jd_text, hist, days)

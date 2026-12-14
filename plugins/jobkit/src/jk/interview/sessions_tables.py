@@ -139,3 +139,11 @@ def evidence() -> dict[str, dict[str, set[str]]]:
             if row["confidence_after"] == 2:
                 entry["graded2"].add(row["day"])
     return out
+
+
+def practice_sessions() -> dict[str, int]:
+    """item id -> the number of sessions holding an answer that counts as practice (the rule of `evidence`)."""
+    with store.transaction(write=False) as conn:
+        rows = conn.execute("SELECT item, COUNT(DISTINCT session_id) AS n FROM session_log "
+                            "WHERE answered=1 AND NOT (tutor=1 AND quiz=0) GROUP BY item")
+        return {row["item"]: row["n"] for row in rows}

@@ -28,6 +28,8 @@ RELEASED_COMMANDS = {
               "cards", "lead", "prep", "sessions", "readiness", "target", "questions"},
     "0.7.3": {"jobkit", "profile", "process-resumes", "query-resume", "build-resume", "resume-lines", "match-score",
               "cards", "lead", "prep", "sessions", "readiness", "target", "questions"},
+    "0.7.4": {"jobkit", "profile", "process-resumes", "query-resume", "build-resume", "resume-lines", "match-score",
+              "cards", "lead", "prep", "sessions", "readiness", "target", "questions"},
 }
 
 
